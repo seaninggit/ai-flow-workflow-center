@@ -25,7 +25,7 @@
 Next.js Web（GitHub Pages）
           │ HTTPS
           ▼
-Fastify Workflow API
+Cloudflare Worker Workflow API（免费版可用）
           ├── DeepSeek API
           ├── HTTP API 节点
           └── 后续：PostgreSQL / Redis / 向量库
@@ -49,14 +49,32 @@ DEEPSEEK_API_KEY=你的_API_Key
 DEEPSEEK_MODEL=DeepSeek 官方提供的实际模型ID
 ```
 
-分别启动后端与前端：
+分别启动 Worker 后端与前端：
 
 ```bash
-npm run dev:api
+npm run dev:worker
 npm run dev:web
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。后端健康检查地址为 [http://localhost:8787/health](http://localhost:8787/health)。
+打开 [http://localhost:3000](http://localhost:3000)。Worker 的本地地址以终端输出为准。仓库仍保留 Fastify 本地服务，必要时可以运行 `npm run dev:api`。
+
+## 免费部署后端
+
+登录 Cloudflare 后执行：
+
+```bash
+npx wrangler login
+npm run deploy:worker
+```
+
+随后在 Cloudflare 中配置加密密钥：
+
+```bash
+npx wrangler secret put DEEPSEEK_API_KEY --config wrangler-api.jsonc
+npx wrangler secret put DEEPSEEK_MODEL --config wrangler-api.jsonc
+```
+
+把 Worker 公网地址保存为 GitHub 仓库变量 `API_BASE_URL`，再次运行 Pages 工作流即可让前端连接真实后端。
 
 ## 环境变量
 
