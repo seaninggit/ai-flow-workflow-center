@@ -36,6 +36,7 @@
     "worker",
     "build",
     "examples",
+    "server",
     "vite.config.ts",
     "drizzle.config.ts"
   ]

@@ -1,98 +1,92 @@
-# vinext-starter
+# AI Flow Workflow Center
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+一个面向个人与团队的开源 AI 工作流平台。提供可视化节点配置、变量传递、条件判断、HTTP 工具调用和真实 DeepSeek 模型调用。
 
-## Prerequisites
+在线演示：[seaninggit.github.io/ai-flow-workflow-center](https://seaninggit.github.io/ai-flow-workflow-center/)
 
-- Node.js `>=22.13.0`
+> 演示站的登录账号为 `admin`，密码为 `111111`。这只是前端演示登录，不应作为生产环境认证方案。
 
-## Quick Start
+## 当前能力
+
+- 可视化工作流编辑器与节点拖动
+- 节点专属参数配置
+- `{{节点名称.字段}}` 变量引用
+- DeepSeek Chat Completions 真实调用
+- 条件判断节点
+- HTTP API 工具节点
+- SSRF 基础防护、请求超时与错误日志
+- 工作流逐节点执行结果
+- 浏览器本地保存
+- GitHub Pages 自动部署
+
+## 架构
+
+```text
+Next.js Web（GitHub Pages）
+          │ HTTPS
+          ▼
+Fastify Workflow API
+          ├── DeepSeek API
+          ├── HTTP API 节点
+          └── 后续：PostgreSQL / Redis / 向量库
+```
+
+DeepSeek API Key 只保存在后端环境变量中，不会进入浏览器或 GitHub 仓库。
+
+## 本地运行
+
+要求 Node.js 22+。
 
 ```bash
 npm install
-npm run dev
-npm run build
+cp .env.example .env
 ```
 
-This starter does not use `wrangler.jsonc`.
+在 `.env` 中填写：
 
-## Included Shape
-
-- edit site code under `app/`
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
+```env
+DEEPSEEK_API_KEY=你的_API_Key
+DEEPSEEK_MODEL=DeepSeek 官方提供的实际模型ID
 ```
 
-## Optional Dispatch-Owned ChatGPT Sign-In
+分别启动后端与前端：
 
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
+```bash
+npm run dev:api
+npm run dev:web
+```
 
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
+打开 [http://localhost:3000](http://localhost:3000)。后端健康检查地址为 [http://localhost:8787/health](http://localhost:8787/health)。
 
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
+## 环境变量
 
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
+| 变量 | 用途 |
+|---|---|
+| `DEEPSEEK_API_KEY` | DeepSeek API 密钥，仅后端使用 |
+| `DEEPSEEK_MODEL` | DeepSeek 官方模型 ID |
+| `DEEPSEEK_BASE_URL` | 默认 `https://api.deepseek.com` |
+| `ALLOWED_ORIGINS` | 允许访问后端的前端域名 |
+| `NEXT_PUBLIC_API_BASE_URL` | 前端使用的工作流 API 地址 |
 
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
+## 节点状态
 
-## Useful Commands
+| 节点 | 状态 |
+|---|---|
+| 手动触发 | 可用 |
+| DeepSeek LLM | 可用，需配置 API Key 和模型 ID |
+| 条件判断 | 可用 |
+| HTTP API | 可用 |
+| 最终输出 | 可用 |
+| Salesforce / 企业微信 | 需要各自凭据和适配器 |
+| 知识库检索 | 规划中 |
 
-- `npm run dev`: start local development
-- `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
-- `npm run db:generate`: generate Drizzle migrations after schema changes
+## 安全说明
 
-## Learn More
+- 不要把 `.env`、API Key 或数据库密码提交到 GitHub。
+- HTTP 节点默认禁止访问本机和常见私有网段。
+- 当前登录页是产品演示；正式多用户版本需要服务端认证和权限系统。
+- 生产环境应增加调用配额、速率限制、审计日志和密钥加密。
 
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+## 开源协议
+
+MIT

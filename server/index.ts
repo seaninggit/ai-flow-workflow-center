@@ -1,0 +1,7 @@
+import Fastify from"fastify";import cors from"@fastify/cors";import{z}from"zod";import{executeWorkflow}from"./executor.js";
+const app=Fastify({logger:true,bodyLimit:1_000_000});const origins=(process.env.ALLOWED_ORIGINS||"http://localhost:3000").split(",").map(x=>x.trim());await app.register(cors,{origin:(origin,cb)=>cb(null,!origin||origins.includes(origin))});
+const nodeSchema=z.object({id:z.number(),kind:z.string().min(1),title:z.string().min(1),config:z.record(z.string(),z.string())}).passthrough();const workflowSchema=z.object({nodes:z.array(nodeSchema).min(1).max(100)});
+app.get("/health",async()=>({status:"ok",deepseekConfigured:Boolean(process.env.DEEPSEEK_API_KEY&&process.env.DEEPSEEK_MODEL)}));
+app.post("/api/workflows/run",async(request,reply)=>{const parsed=workflowSchema.safeParse(request.body);if(!parsed.success)return reply.code(400).send({status:"error",message:"工作流数据不合法",details:parsed.error.flatten()});const result=await executeWorkflow(parsed.data.nodes);return reply.code(result.status==="success"?200:422).send(result)});
+app.post("/api/nodes/test",async(request,reply)=>{const parsed=z.object({node:nodeSchema}).safeParse(request.body);if(!parsed.success)return reply.code(400).send({status:"error",message:"节点数据不合法"});const result=await executeWorkflow([parsed.data.node]);return reply.code(result.status==="success"?200:422).send(result)});
+await app.listen({port:Number(process.env.PORT||8787),host:"0.0.0.0"});
