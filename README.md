@@ -71,8 +71,9 @@ npm run deploy:worker
 
 ```bash
 npx wrangler secret put DEEPSEEK_API_KEY --config wrangler-api.jsonc
-npx wrangler secret put DEEPSEEK_MODEL --config wrangler-api.jsonc
 ```
+
+默认模型为 `deepseek-v4-pro`，可在 `wrangler-api.jsonc` 中切换成更经济快速的 `deepseek-v4-flash`。
 
 把 Worker 公网地址保存为 GitHub 仓库变量 `API_BASE_URL`，再次运行 Pages 工作流即可让前端连接真实后端。
 
