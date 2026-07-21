@@ -1,0 +1,61 @@
+CREATE TABLE IF NOT EXISTS roles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  permissions TEXT NOT NULL DEFAULT '[]',
+  system INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
+  department TEXT NOT NULL DEFAULT '',
+  role_id INTEGER NOT NULL,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  last_login TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(role_id) REFERENCES roles(id)
+);
+
+CREATE TABLE IF NOT EXISTS review_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  workflow_id TEXT NOT NULL,
+  workflow_name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  submitter TEXT NOT NULL,
+  approver_role TEXT NOT NULL DEFAULT 'reviewer',
+  status TEXT NOT NULL DEFAULT 'pending',
+  risk_level TEXT NOT NULL DEFAULT 'medium',
+  changes TEXT NOT NULL DEFAULT '',
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER,
+  actor_name TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_name TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  ip TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS security_policies (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  require_review INTEGER NOT NULL DEFAULT 1,
+  block_private_network INTEGER NOT NULL DEFAULT 1,
+  mask_sensitive_data INTEGER NOT NULL DEFAULT 1,
+  retain_logs_days INTEGER NOT NULL DEFAULT 180,
+  max_daily_tokens INTEGER NOT NULL DEFAULT 1000000,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

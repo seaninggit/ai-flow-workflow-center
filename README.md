@@ -4,7 +4,7 @@
 
 在线演示：[seaninggit.github.io/ai-flow-workflow-center](https://seaninggit.github.io/ai-flow-workflow-center/)
 
-> 演示站的登录账号为 `admin`，密码为 `111111`。这只是前端演示登录，不应作为生产环境认证方案。
+> 首次部署会初始化管理员 `admin`，密码为 `111111`。登录后请在“用户账号”中重置密码。
 
 ## 当前能力
 
@@ -20,6 +20,12 @@
 - CSV / JSON 销售数据导入、字段校验与指标聚合
 - 浏览器本地保存
 - GitHub Pages 自动部署
+- 服务端账号密码校验（PBKDF2 加盐哈希）
+- 用户开通、停用、角色分配与密码重置
+- RBAC 角色权限矩阵与接口级权限校验
+- 工作流生产发布审查、批准与驳回
+- 账号/权限/审查/安全策略审计日志
+- Cloudflare D1 持久化和全局安全策略
 
 ## 架构
 
@@ -30,7 +36,7 @@ Next.js Web（GitHub Pages）
 Cloudflare Worker Workflow API（免费版可用）
           ├── DeepSeek API
           ├── HTTP API 节点
-          └── 后续：PostgreSQL / Redis / 向量库
+          └── Cloudflare D1（账号、角色、审查、审计）
 ```
 
 DeepSeek API Key 只保存在后端环境变量中，不会进入浏览器或 GitHub 仓库。
@@ -66,8 +72,13 @@ npm run dev:web
 
 ```bash
 npx wrangler login
+npx wrangler d1 create ai-flow-governance
+npx wrangler d1 migrations apply ai-flow-governance --remote --config wrangler-api.jsonc
+npx wrangler secret put SESSION_SECRET --config wrangler-api.jsonc
 npm run deploy:worker
 ```
+
+把创建数据库后返回的 `database_id` 写入 `wrangler-api.jsonc` 的 `d1_databases` 配置，再执行迁移和部署。`SESSION_SECRET` 请使用随机生成的长字符串。
 
 随后在 Cloudflare 中配置加密密钥：
 
@@ -87,6 +98,8 @@ npx wrangler secret put DEEPSEEK_API_KEY --config wrangler-api.jsonc
 | `DEEPSEEK_MODEL` | DeepSeek 官方模型 ID |
 | `DEEPSEEK_BASE_URL` | 默认 `https://api.deepseek.com` |
 | `ALLOWED_ORIGINS` | 允许访问后端的前端域名 |
+| `SESSION_SECRET` | 登录会话签名密钥，仅后端使用 |
+| `DB` | Cloudflare D1 数据库绑定 |
 | `NEXT_PUBLIC_API_BASE_URL` | 前端使用的工作流 API 地址 |
 
 ## 节点状态
@@ -117,12 +130,22 @@ npx wrangler secret put DEEPSEEK_API_KEY --config wrangler-api.jsonc
 npm run test:workflow
 ```
 
+## 企业治理使用流程
+
+1. 管理员在“用户账号”开通员工账号，填写初始密码并分配角色。
+2. 在“角色与权限”按最小权限原则勾选页面与操作权限。
+3. 流程开发者创建、测试工作流后点击“提交发布审查”。
+4. 流程审查员在“发布审查”检查变更、AI 与外部工具风险，填写意见后批准或驳回。
+5. 流程运维员在“执行记录”和“流程监控”跟踪生产运行，但不能编辑流程。
+6. 管理员通过“审计日志”追溯登录、账号、权限和审查事件，并在“安全管控”设置发布门禁与数据留存。
+
 ## 安全说明
 
 - 不要把 `.env`、API Key 或数据库密码提交到 GitHub。
 - HTTP 节点默认禁止访问本机和常见私有网段。
-- 当前登录页是产品演示；正式多用户版本需要服务端认证和权限系统。
-- 生产环境应增加调用配额、速率限制、审计日志和密钥加密。
+- 密码只以 PBKDF2 加盐哈希存储，API 不返回密码哈希或盐。
+- 账号被停用或角色权限变化后，服务端会在下一次请求重新校验并立即生效。
+- 生产环境还应接入企业 SSO/MFA、密钥托管、速率限制和独立备份策略。
 
 ## 开源协议
 
