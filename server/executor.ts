@@ -1,4 +1,4 @@
-import {lookup} from "node:dns/promises";import {isIP} from "node:net";import {callDeepSeek} from "./deepseek.js";import {interpolateConfig} from "./interpolate.js";import type{ExecutionContext,NodeRun,WorkflowNode}from"./types.js";
+import {lookup} from "node:dns/promises";import {isIP} from "node:net";import {callDeepSeek} from "./deepseek.js";import {interpolateConfig} from "./interpolate.js";import type{ExecutionContext,NodeRun,WorkflowNode}from"./types.js";import {parseSalesDataset,summarizeSales}from"../lib/sales-workflow.js";
 function parseJson(value:string,fallback:unknown=value){try{return JSON.parse(value)}catch{return fallback}}
 function compare(left:unknown,operator:string,right:unknown){const l=typeof left==="string"&&left.trim()!==""&&!Number.isNaN(Number(left))?Number(left):left;const r=typeof right==="string"&&right.trim()!==""&&!Number.isNaN(Number(right))?Number(right):right;if(operator===">=")return(l as number)>=(r as number);if(operator===">")return(l as number)>(r as number);if(operator==="=")return String(l)===String(r);if(operator==="!=")return String(l)!==String(r);if(operator==="contains")return String(l).includes(String(r));if(operator==="is empty")return l===""||l===null||l===undefined;throw new Error(`不支持的条件运算符：${operator}`)}
 async function publicUrl(raw:string){const url=new URL(raw);if(!["http:","https:"].includes(url.protocol))throw new Error("只允许 http/https 协议");const address=isIP(url.hostname)?url.hostname:(await lookup(url.hostname)).address;if(/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(address)||/^172\.(1[6-9]|2\d|3[01])\./.test(address)||address==="::1")throw new Error("禁止访问本机或私有网络地址");return url}
@@ -7,7 +7,11 @@ async function executeNode(node:WorkflowNode,config:Record<string,string>,previo
   if(node.kind==="ai"||node.kind==="agent")return callDeepSeek(config);
   if(node.kind==="logic"){const matched=compare(config.left,config.operator,config.right);return{result:matched?config.trueLabel:config.falseLabel,matched,left:config.left,right:config.right}}
   if(node.kind==="tool"||node.kind==="action"){if(config.connector!=="HTTP API")throw new Error(`连接器“${config.connector}”尚未配置真实凭据，请改用 HTTP API`);const url=await publicUrl(config.url||config.target);const method=config.method||"POST";const response=await fetch(url,{method,headers:parseJson(config.headers||"{}",{}) as Record<string,string>,body:["GET","HEAD"].includes(method)?undefined:config.body||config.message,signal:AbortSignal.timeout(Number(config.timeout||30)*1000)});const text=await response.text();if(!response.ok)throw new Error(`HTTP ${response.status}: ${text.slice(0,300)}`);return{[config.outputKey||"result"]:parseJson(text),status:response.status}}
-  if(node.kind==="data")throw new Error(`数据连接器“${config.connector}”需要授权；当前请使用 HTTP API 工具节点`);
+  if(node.kind==="data"){
+    if(!["内置销售数据集","CSV / JSON 导入"].includes(config.connector))throw new Error(`数据连接器“${config.connector}”需要单独授权，请选择内置销售数据集或导入 CSV / JSON`);
+    const records=parseSalesDataset(config.dataset||"[]").slice(0,Math.max(1,Number(config.limit||100)));
+    return{[config.outputKey||"records"]:records,records,summary:summarizeSales(records),source:config.connector};
+  }
   if(node.kind==="knowledge")throw new Error("知识库节点需要配置向量数据库，将在下一阶段接入");
   if(node.kind==="end")return{result:parseJson(config.result||JSON.stringify(previous),config.result||previous),status:config.status||"success"};return previous;
 }

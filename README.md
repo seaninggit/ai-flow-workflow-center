@@ -16,6 +16,8 @@
 - HTTP API 工具节点
 - SSRF 基础防护、请求超时与错误日志
 - 工作流逐节点执行结果
+- 可运行的销售日报模板（12 条初始化销售机会）
+- CSV / JSON 销售数据导入、字段校验与指标聚合
 - 浏览器本地保存
 - GitHub Pages 自动部署
 
@@ -98,6 +100,22 @@ npx wrangler secret put DEEPSEEK_API_KEY --config wrangler-api.jsonc
 | 最终输出 | 可用 |
 | Salesforce / 企业微信 | 需要各自凭据和适配器 |
 | 知识库检索 | 规划中 |
+
+## 销售日报演示
+
+登录后进入“模板市场”，选择“AI 销售日报”并点击“导入并运行”。系统会初始化 12 条 CRM 销售机会，依次执行：
+
+```text
+日报触发 → 导入销售数据 → DeepSeek V4-Pro 分析 → 生成销售日报
+```
+
+数据节点支持 `.csv` 和 `.json` 文件，必需字段为：`orderId`、`date`、`region`、`salesperson`、`customer`、`product`、`stage`、`amount`、`probability`、`source`。
+
+运行销售工作流测试：
+
+```bash
+npm run test:workflow
+```
 
 ## 安全说明
 
