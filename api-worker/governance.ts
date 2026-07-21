@@ -23,7 +23,10 @@ const bytesToHex=(bytes:Uint8Array)=>Array.from(bytes).map(value=>value.toString
 const base64Url=(value:Uint8Array|string)=>{const bytes=typeof value==="string"?textEncoder.encode(value):value;let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
 const decodeBase64Url=(value:string)=>{const normalized=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);return new TextDecoder().decode(Uint8Array.from(atob(normalized),char=>char.charCodeAt(0)))};
 const randomHex=(length=16)=>{const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return bytesToHex(bytes)};
-async function passwordHash(password:string,salt:string){const key=await crypto.subtle.importKey("raw",textEncoder.encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:textEncoder.encode(salt),iterations:120000},key,256);return bytesToHex(new Uint8Array(bits))}
+// Cloudflare Workers Web Crypto currently supports PBKDF2 iteration counts up to 100000.
+// Keep this value centralized so all password creation and verification use the same policy.
+const PASSWORD_ITERATIONS=100000;
+async function passwordHash(password:string,salt:string){const key=await crypto.subtle.importKey("raw",textEncoder.encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:textEncoder.encode(salt),iterations:PASSWORD_ITERATIONS},key,256);return bytesToHex(new Uint8Array(bits))}
 async function secureEqual(left:string,right:string){if(left.length!==right.length)return false;let difference=0;for(let i=0;i<left.length;i++)difference|=left.charCodeAt(i)^right.charCodeAt(i);return difference===0}
 async function sign(value:string,secret:string){const key=await crypto.subtle.importKey("raw",textEncoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC",key,textEncoder.encode(value))))}
 async function createToken(user:AuthUser,secret:string){const payload=base64Url(JSON.stringify({...user,exp:Date.now()+8*60*60*1000}));return `${payload}.${await sign(payload,secret)}`}
