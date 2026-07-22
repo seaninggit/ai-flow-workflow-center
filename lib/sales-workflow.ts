@@ -87,7 +87,7 @@ export type SalesWorkflowNode = {id:number;kind:string;title:string;sub:string;x
 
 export const SALES_DAILY_WORKFLOW: SalesWorkflowNode[] = [
   {id:101,kind:"trigger",title:"日报触发",sub:"手动触发 · 销售日报",x:40,y:155,color:"#7458e8",config:{triggerType:"manual",input:'{\n  "reportDate": "2026-07-20",\n  "role": "销售运营经理",\n  "goal": "生成管理层销售日报"\n}'}},
-  {id:102,kind:"data",title:"导入销售数据",sub:"12 条 CRM 销售机会",x:235,y:155,color:"#18a184",config:{connector:"内置销售数据集",resource:"SalesOpportunity",operation:"Import and aggregate",filter:"date = {{日报触发.reportDate}}",fields:requiredFields.join(", "),limit:"100",dataset:JSON.stringify(SALES_SAMPLE_DATA,null,2),outputKey:"records"}},
+  {id:102,kind:"data",title:"导入销售数据",sub:"12 条 CRM 销售机会",x:235,y:155,color:"#18a184",config:{connector:"内置销售数据集",resource:"销售机会数据",operation:"Import and aggregate",filter:"按日报日期筛选",fields:"编号、日期、地区、销售人员、客户、产品、阶段、金额、成交概率、来源",limit:"100",dataset:JSON.stringify(SALES_SAMPLE_DATA,null,2),outputKey:"records"}},
   {id:103,kind:"ai",title:"销售报表分析",sub:"DeepSeek V4-Pro · 真实 API",x:430,y:155,color:"#ec7b3d",config:{model:"DeepSeek V4-Pro",systemPrompt:"你是一名资深销售运营分析师。请基于输入的真实结构化数据生成管理层日报，金额使用人民币，禁止编造数据。输出必须包含：核心指标、区域表现、销售人员表现、产品表现、风险机会和明日行动建议。",userPrompt:"报表日期：{{日报触发.reportDate}}\n汇总指标：{{导入销售数据.summary}}\n销售明细：{{导入销售数据.records}}",temperature:"0.2",maxTokens:"1800",responseFormat:"Markdown",knowledge:"无",outputKey:"report"}},
   {id:104,kind:"end",title:"生成销售日报",sub:"输出 Markdown 报表",x:625,y:155,color:"#232a3b",config:{result:"{{销售报表分析.report}}",status:"success"}},
 ];
