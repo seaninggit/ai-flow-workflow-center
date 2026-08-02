@@ -64,7 +64,7 @@ npm run dev:worker
 npm run dev:web
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。Worker 的本地地址以终端输出为准。仓库仍保留 Fastify 本地服务，必要时可以运行 `npm run dev:api`。
+仓库仍保留 Fastify 本地服务，必要时可以运行 `npm run dev:api`。
 
 ## 免费部署后端
 
