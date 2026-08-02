@@ -2,7 +2,7 @@
 
 一个面向个人与团队的开源 AI 工作流平台。提供可视化节点配置、变量传递、条件判断、HTTP 工具调用和真实 DeepSeek 模型调用。
 
-在线演示：[seaninggit.github.io/ai-flow-workflow-center](https://seaninggit.github.io/ai-flow-workflow-center/)
+线上地址：[seaninggit.github.io/ai-flow-workflow-center](https://seaninggit.github.io/ai-flow-workflow-center/)
 
 > 首次部署会初始化管理员 `admin`，密码为 `111111`。登录后请在“用户账号”中重置密码。
 
